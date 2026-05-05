@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SESHA RESIDENCY</title>
+  <meta name="description" content="Modern responsive rental residency frontend with rooms, amenities, gallery, contact, and admin booking dashboard." />
+  <meta name="keywords" content="rental residency, rooms, booking, apartments, hostel, stay" />
+  <meta name="theme-color" content="#0f766e" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59'
+            }
+          },
+          boxShadow: {
+            soft: '0 10px 30px rgba(15, 23, 42, 0.08)'
+          },
+          keyframes: {
+            float: {
+              '0%, 100%': { transform: 'translateY(0px)' },
+              '50%': { transform: 'translateY(-8px)' }
+            },
+            fadeInUp: {
+              '0%': { opacity: '0', transform: 'translateY(24px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' }
+            },
+            pulseSoft: {
+              '0%, 100%': { opacity: '1' },
+              '50%': { opacity: '.65' }
+            }
+          },
+          animation: {
+            float: 'float 6s ease-in-out infinite',
+            fadeInUp: 'fadeInUp .7s ease forwards',
+            pulseSoft: 'pulseSoft 1.6s ease-in-out infinite'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    body { font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+    .glass { backdrop-filter: blur(10px); background: rgba(255,255,255,.82); }
+    .page { display: none; }
+    .page.active { display: block; }
+    .reveal { opacity: 0; transform: translateY(24px); transition: all .7s ease; }
+    .reveal.show { opacity: 1; transform: translateY(0); }
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-white focus:px-4 focus:py-2 focus:rounded-md">Skip to content</a>
+
+  <div id="app"></div>
+
+  <script>
+    const appState = {
+      route: 'home',
+      selectedRoomId: 1,
+      filters: { type: 'All', maxPrice: 25000, query: '' },
+      contactSubmissions: [],
+      bookedRooms: [],
+      loading: false,
+      galleryIndex: 0,
+      roomPageFilter: { type: 'All', maxPrice: 25000 }
+    };
+
+    const rooms = [
+      {
+        id: 1,
+        name: 'Emerald Single Suite',
+        price: 8500,
+        type: 'Single',
+        ac: 'Non-AC',
+        size: '180 sq.ft',
+        available: true,
+        image: 'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1200&q=80',
+        images: [
+          'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1200&q=80',
+          'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1200&q=80',
+          'https://images.unsplash.com/photo-1484154218962-a197022b5858?auto=format&fit=crop&w=1200&q=80'
+        ],
+        features: ['Attached bathroom', 'Study table', '24/7 water', 'High-speed WiFi'],
+        description: 'A calm, well-lit single occupancy room designed for professionals and students who value privacy and comfort.'
+      },
+      {
+        id: 2,
+        name: 'Azure Double Comfort',
+        price: 12500,
+        type: 'Double',
+        ac: 'AC',
+        size: '280 sq.ft',
+        available: true,
+        image: 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200&q=80',
+        images: [
+          'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200&q=80',
+          'https://images.unsplash.com/photo-1505692952047-1a78307da8f2?auto=format&fit=crop&w=1200&q=80',
+          'https://images.unsplash.com/photo-1494526585095-c41746248156?auto=format&fit=crop&w=1200&q=80'
+        ],
+        features: ['AC room', 'Wardrobe', 'Balcony access', 'Covered parking'],
+        description: 'A premium shared room with refined interiors, air conditioning, and practical storage for a comfortable long stay.'
+      },
+      {
+        id: 3,
+        name: 'Olive Studio Premium',
+        price: 18000,
+        type: 'Single',
+        ac: 'AC',
+        size: '360 sq.ft',
+        available: true,
+        image: 'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=900&q=80',
+        images: [
+          'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1200&q=80',
+          'https://images.unsplash.com/photo-1460317442991-0ec209397118?auto=format&fit=crop&w=1200&q=80',
+          'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1200&q=80'
+        ],
+        features: ['AC', 'Kitchenette', 'Premium bed', 'Security access'],
+        description: 'A spacious studio-style room for guests who want elevated living with extra utility and style.'
+      },
+      {
+        id: 4,
+        name: 'Classic Double Value',
+        price: 9800,
+        type: 'Double',
+        ac: 'Non-AC',
+        size: '250 sq.ft',
+        available: true,
+        image: 'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1000&q=80',
+        images: [
+          'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1200&q=80',
+          'https://images.unsplash.com/photo-1494526585095-c41746248156?auto=format&fit=crop&w=1200&q=80',
+          'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1200&q=80'
+        ],
+        features: ['Shared wardrobe', 'Security', 'WiFi', 'Laundry nearby'],
+        description: 'A value-focused room option with dependable amenities and a clean, modern layout.'
+      }
+    ];
+
+    const amenities = [
+      { icon: '📶', title: 'High-Speed WiFi', text: 'Fast internet across all rooms and common zones.' },
+      { icon: '🅿️', title: 'Parking', text: 'Safe parking space for bikes and select vehicles.' },
+      { icon: '🛡️', title: '24/7 Security', text: 'Monitored premises with secure entry access.' },
+      { icon: '❄️', title: 'Air Conditioning', text: 'AC rooms available for premium comfort.' },
+      { icon: '💧', title: 'Water Supply', text: 'Uninterrupted water access throughout the day.' },
+      { icon: '🧹', title: 'Housekeeping', text: 'Regular maintenance and clean common spaces.' }
+    ];
+
+    const galleryImages = [
+      'https://images.unsplash.com/photo-1494526585095-c41746248156?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1484154218962-a197022b5858?auto=format&fit=crop&w=1200&q=80'
+    ];
+
+    function navigate(route, roomId) {
+      appState.route = route;
+      if (roomId) appState.selectedRoomId = roomId;
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function bookRoom(roomId) {
+      const room = rooms.find(r => r.id === roomId);
+      if (!room) return;
+      const existing = appState.bookedRooms.find(r => r.id === roomId);
+      if (!existing) {
+        appState.bookedRooms.unshift({
+          id: room.id,
+          name: room.name,
+          price: room.price,
+          type: room.type,
+          ac: room.ac,
+          bookedAt: new Date().toLocaleString()
+        });
+      }
+      navigate('admin');
+    }
+
+    function handleContactSubmit(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const entry = Object.fromEntries(fd.entries());
+      entry.createdAt = new Date().toLocaleString();
+      appState.contactSubmissions.unshift(entry);
+      e.target.reset();
+      alert('Enquiry captured in frontend state. This can later connect to POST /api/enquiry.');
+      navigate('admin');
+    }
+
+    function filteredRooms(sourceFilters) {
+      return rooms.filter(room => {
+        const matchesType = sourceFilters.type === 'All' || room.type === sourceFilters.type;
+        const matchesPrice = room.price <= Number(sourceFilters.maxPrice || 25000);
+        const q = (sourceFilters.query || '').toLowerCase();
+        const matchesQuery = !q || room.name.toLowerCase().includes(q) || room.ac.toLowerCase().includes(q);
+        return matchesType && matchesPrice && matchesQuery;
+      });
+    }
+
+    function roomCard(room, compact = false) {
+      return `
+        <article class="group overflow-hidden rounded-3xl bg-white shadow-soft transition duration-300 hover:-translate-y-1 hover:shadow-2xl">
+          <div class="relative overflow-hidden">
+            <img src="${room.image}" alt="${room.name}" class="h-${compact ? '56' : '64'} w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy" width="800" height="600" />
+            <span class="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-brand-700">${room.type} • ${room.ac}</span>
+          </div>
+          <div class="space-y-4 p-6">
+            <div class="flex items-start justify-between gap-4">
+              <div>
+                <h3 class="text-xl font-semibold text-slate-900">${room.name}</h3>
+                <p class="mt-1 text-sm text-slate-500">${room.size} • ${room.available ? 'Available now' : 'Unavailable'}</p>
+              </div>
+              <div class="text-right">
+                <p class="text-sm text-slate-500">Per month</p>
+                <p class="text-xl font-bold text-brand-700">₹${room.price.toLocaleString()}</p>
+              </div>
+            </div>
+            <p class="line-clamp-2 text-sm text-slate-600">${room.description}</p>
+            <div class="flex flex-wrap gap-2">
+              ${room.features.slice(0, 3).map(f => `<span class="rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-600">${f}</span>`).join('')}
+            </div>
+            <div class="flex gap-3 pt-2">
+              <button onclick="navigate('roomDetails', ${room.id})" class="flex-1 rounded-full border border-slate-200 px-4 py-3 text-sm font-medium text-slate-700 transition hover:border-brand-600 hover:text-brand-700">View Details</button>
+              <button onclick="bookRoom(${room.id})" class="flex-1 rounded-full bg-brand-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-brand-800">Book Now</button>
+            </div>
+          </div>
+        </article>`;
+    }
+
+    function navbar() {
+      return `
+      <header class="sticky top-0 z-40 border-b border-slate-200/70 glass">
+        <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
+          <button onclick="navigate('home')" class="flex items-center gap-3 text-left" aria-label="Go to home page">
+            <svg width="42" height="42" viewBox="0 0 48 48" fill="none" aria-label="Residency logo">
+              <rect x="4" y="8" width="40" height="32" rx="14" stroke="currentColor" stroke-width="3"></rect>
+              <path d="M15 30V21L24 15L33 21V30" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+              <path d="M21 30V24H27V30" stroke="currentColor" stroke-width="3" stroke-linecap="round"></path>
+            </svg>
+            <div>
+              <p class="text-lg font-bold tracking-tight text-slate-900">SESHA RESIDENCY</p>
+              <p class="text-xs uppercase tracking-[0.2em] text-slate-500">Premium rental stay</p>
+            </div>
+          </button>
+          <nav class="hidden items-center gap-6 md:flex" aria-label="Primary">
+            ${['home','rooms','amenities','contact','admin'].map(item => `<button onclick="navigate('${item}')" class="text-sm font-medium capitalize ${appState.route===item ? 'text-brand-700' : 'text-slate-600 hover:text-slate-900'}">${item === 'home' ? 'Home' : item}</button>`).join('')}
+          </nav>
+          <div class="flex items-center gap-3">
+            <a href="https://wa.me/919999999999" target="_blank" rel="noopener noreferrer" class="hidden rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:border-brand-600 hover:text-brand-700 sm:inline-flex">WhatsApp</a>
+            <button onclick="document.getElementById('mobileMenu').classList.toggle('hidden')" class="inline-flex rounded-full border border-slate-200 p-2 text-slate-700 md:hidden" aria-label="Open menu">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+          </div>
+        </div>
+        <div id="mobileMenu" class="hidden border-t border-slate-200 bg-white md:hidden">
+          <div class="space-y-2 px-4 py-4">
+            ${['home','rooms','amenities','contact','admin'].map(item => `<button onclick="navigate('${item}');document.getElementById('mobileMenu').classList.add('hidden')" class="block w-full rounded-2xl px-4 py-3 text-left text-sm font-medium capitalize ${appState.route===item ? 'bg-brand-50 text-brand-700' : 'text-slate-700 hover:bg-slate-100'}">${item === 'home' ? 'Home' : item}</button>`).join('')}
+          </div>
+        </div>
+      </header>`;
+    }
+
+    function homePage() {
+      const homeRooms = filteredRooms(appState.filters).slice(0, 3);
+      return `
+      <main id="main-content" class="page active">
+        <section class="relative overflow-hidden">
+          <div class="absolute inset-0">
+            <img src="https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1600&q=80" alt="Luxury residency exterior and room ambience" class="h-full w-full object-cover" width="1600" height="900" />
+            <div class="absolute inset-0 bg-slate-950/45"></div>
+          </div>
+          <div class="relative mx-auto flex min-h-[85vh] max-w-7xl items-center px-4 py-20 sm:px-6 lg:px-8">
+            <div class="max-w-3xl animate-fadeInUp text-white">
+              <span class="mb-5 inline-flex rounded-full border border-white/30 bg-white/10 px-4 py-2 text-sm font-medium text-white/90">Modern rental residency frontend</span>
+              <h1 class="text-4xl font-bold leading-tight sm:text-5xl lg:text-7xl">Find Your Perfect Stay</h1>
+              <p class="mt-6 max-w-2xl text-base text-white/85 sm:text-lg">A clean and premium room booking experience with curated stays, modern amenities, smooth interactions, and an admin dashboard that reflects frontend bookings instantly.</p>
+              <div class="mt-8 flex flex-col gap-4 sm:flex-row">
+                <button onclick="navigate('rooms')" class="rounded-full bg-white px-6 py-3 font-semibold text-slate-900 transition hover:bg-slate-100">Explore Rooms</button>
+                <button onclick="navigate('contact')" class="rounded-full border border-white/30 bg-white/10 px-6 py-3 font-semibold text-white transition hover:bg-white/20">Contact Residency</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="mx-auto -mt-14 max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div class="rounded-[2rem] bg-white p-6 shadow-soft sm:p-8">
+            <div class="grid gap-4 md:grid-cols-4">
+              <div>
+                <label class="mb-2 block text-sm font-medium text-slate-600">Room Type</label>
+                <select onchange="appState.filters.type=this.value;render()" class="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-brand-600">
+                  <option ${appState.filters.type==='All'?'selected':''}>All</option>
+                  <option ${appState.filters.type==='Single'?'selected':''}>Single</option>
+                  <option ${appState.filters.type==='Double'?'selected':''}>Double</option>
+                </select>
+              </div>
+              <div>
+                <label class="mb-2 block text-sm font-medium text-slate-600">Max Price</label>
+                <input type="range" min="7000" max="25000" step="500" value="${appState.filters.maxPrice}" oninput="appState.filters.maxPrice=this.value;render()" class="w-full accent-teal-700" />
+                <p class="mt-2 text-sm text-slate-500">Up to ₹${Number(appState.filters.maxPrice).toLocaleString()}</p>
+              </div>
+              <div>
+                <label class="mb-2 block text-sm font-medium text-slate-600">Search</label>
+                <input value="${appState.filters.query}" oninput="appState.filters.query=this.value;render()" placeholder="AC, premium, single..." class="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-brand-600" />
+              </div>
+              <div class="flex items-end">
+                <button onclick="navigate('rooms')" class="w-full rounded-2xl bg-brand-700 px-5 py-3 font-semibold text-white transition hover:bg-brand-800">Search Rooms</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+          <div class="mb-10 flex items-end justify-between gap-4">
+            <div>
+              <p class="text-sm font-semibold uppercase tracking-[0.2em] text-brand-700">Featured rooms</p>
+              <h2 class="mt-3 text-3xl font-bold text-slate-900 sm:text-4xl">Spaces that balance comfort and value</h2>
+            </div>
+            <button onclick="navigate('rooms')" class="hidden rounded-full border border-slate-200 px-5 py-3 text-sm font-medium text-slate-700 transition hover:border-brand-600 hover:text-brand-700 sm:inline-flex">View all rooms</button>
+          </div>
+          <div class="grid gap-6 lg:grid-cols-3">
+            ${homeRooms.map(room => roomCard(room)).join('')}
+          </div>
+        </section>
+
+        <section class="bg-white py-20">
+          <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div class="grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
+              <div>
+                <p class="text-sm font-semibold uppercase tracking-[0.2em] text-brand-700">Amenities</p>
+                <h2 class="mt-3 text-3xl font-bold text-slate-900 sm:text-4xl">Everything you need for a seamless stay</h2>
+                <div class="mt-8 grid gap-4 sm:grid-cols-2">
+                  ${amenities.slice(0, 6).map(item => `
+                    <div class="rounded-3xl border border-slate-100 bg-slate-50 p-5 transition hover:-translate-y-1 hover:shadow-soft">
+                      <div class="text-3xl">${item.icon}</div>
+                      <h3 class="mt-4 text-lg font-semibold text-slate-900">${item.title}</h3>
+                      <p class="mt-2 text-sm text-slate-600">${item.text}</p>
+                    </div>`).join('')}
+                </div>
+              </div>
+              <div class="relative">
+                <img src="https://images.unsplash.com/photo-1484154218962-a197022b5858?auto=format&fit=crop&w=1200&q=80" alt="Modern residency interior" class="rounded-[2rem] object-cover shadow-soft" width="900" height="1100" />
+                <div class="absolute -bottom-6 -left-6 hidden w-56 rounded-3xl bg-white p-5 shadow-soft sm:block animate-float">
+                  <p class="text-3xl font-bold text-brand-700">4.9★</p>
+                  <p class="mt-1 text-sm text-slate-600">Resident satisfaction with premium essentials and responsive management.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+          <div class="mb-8 flex items-center justify-between">
+            <div>
+              <p class="text-sm font-semibold uppercase tracking-[0.2em] text-brand-700">Gallery</p>
+              <h2 class="mt-3 text-3xl font-bold text-slate-900 sm:text-4xl">See the space before you move in</h2>
+            </div>
+            <div class="flex gap-3">
+              <button onclick="appState.galleryIndex=(appState.galleryIndex-1+galleryImages.length)%galleryImages.length;render()" class="rounded-full border border-slate-200 p-3 text-slate-700 hover:border-brand-600 hover:text-brand-700" aria-label="Previous image">←</button>
+              <button onclick="appState.galleryIndex=(appState.galleryIndex+1)%galleryImages.length;render()" class="rounded-full border border-slate-200 p-3 text-slate-700 hover:border-brand-600 hover:text-brand-700" aria-label="Next image">→</button>
+            </div>
+          </div>
+          <div class="grid gap-4 lg:grid-cols-[2fr_1fr]">
+            <img src="${galleryImages[appState.galleryIndex]}" alt="Residency gallery preview" class="h-[420px] w-full rounded-[2rem] object-cover shadow-soft sm:h-[520px]" width="1200" height="900" />
+            <div class="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
+              ${galleryImages.map((img, idx) => `<button onclick="appState.galleryIndex=${idx};render()" class="overflow-hidden rounded-[1.5rem] border ${idx===appState.galleryIndex?'border-brand-600':'border-transparent'}"><img src="${img}" alt="Gallery thumbnail ${idx+1}" class="h-32 w-full object-cover sm:h-28 lg:h-[164px]" loading="lazy" width="400" height="260" /></button>`).join('')}
+            </div>
+          </div>
+        </section>
+
+        <section class="bg-white py-20">
+          <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div class="grid gap-8 lg:grid-cols-[0.9fr_1.1fr]">
+              <div>
+                <p class="text-sm font-semibold uppercase tracking-[0.2em] text-brand-700">Location</p>
+                <h2 class="mt-3 text-3xl font-bold text-slate-900 sm:text-4xl">Well connected and easy to reach</h2>
+                <p class="mt-4 text-slate-600">Embed your exact Google Maps location here. This sample layout is ready for a real residency address, nearby landmarks, and transport details.</p>
+                <div class="mt-8 rounded-[2rem] bg-brand-700 px-8 py-10 text-white">
+                  <p class="text-sm uppercase tracking-[0.2em] text-white/70">Call to action</p>
+                  <h3 class="mt-3 text-3xl font-bold">Book Your Room Now</h3>
+                  <p class="mt-3 text-white/80">Move from browsing to booking with a clean enquiry flow and instant admin visibility.</p>
+                  <div class="mt-6 flex flex-col gap-3 sm:flex-row">
+                    <button onclick="navigate('rooms')" class="rounded-full bg-white px-5 py-3 font-semibold text-slate-900">Browse Rooms</button>
+                    <button onclick="navigate('contact')" class="rounded-full border border-white/30 px-5 py-3 font-semibold text-white">Send Enquiry</button>
+                  </div>
+                </div>
+              </div>
+              <div class="overflow-hidden rounded-[2rem] shadow-soft">
+                 <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3886.7720640373636!2d80.24164907507782!3d13.05017568727243!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3a526700aa60e833%3A0x2d115aebaf1bf42!2sSesha%20Residency!5e0!3m2!1sen!2sin!4v1778011160014!5m2!1sen!2sin" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>`;
+    }
+
+    function roomsPage() {
+      const filtered = filteredRooms(appState.roomPageFilter);
+      return `
+      <main id="main-content" class="page active mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+        <div class="mb-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+          <div>
+            <p class="text-sm font-semibold uppercase tracking-[0.2em] text-brand-700">Rooms</p>
+            <h1 class="mt-3 text-4xl font-bold text-slate-900">Choose the room that fits your lifestyle</h1>
+            <p class="mt-4 max-w-2xl text-slate-600">This page is structured for future integration with GET /api/rooms, while currently using dummy data for a realistic frontend demo.</p>
+          </div>
+          <div class="grid gap-4 sm:grid-cols-2 lg:w-[420px]">
+            <select onchange="appState.roomPageFilter.type=this.value;render()" class="rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-brand-600">
+              <option ${appState.roomPageFilter.type==='All'?'selected':''}>All</option>
+              <option ${appState.roomPageFilter.type==='Single'?'selected':''}>Single</option>
+              <option ${appState.roomPageFilter.type==='Double'?'selected':''}>Double</option>
+            </select>
+            <select onchange="appState.roomPageFilter.maxPrice=this.value;render()" class="rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-brand-600">
+              <option value="25000" ${Number(appState.roomPageFilter.maxPrice)===25000?'selected':''}>Up to ₹25,000</option>
+              <option value="15000" ${Number(appState.roomPageFilter.maxPrice)===15000?'selected':''}>Up to ₹15,000</option>
+              <option value="10000" ${Number(appState.roomPageFilter.maxPrice)===10000?'selected':''}>Up to ₹10,000</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+          ${filtered.map(room => roomCard(room, true)).join('')}
+        </div>
+      </main>`;
+    }
+
+    function roomDetailsPage() {
+      const room = rooms.find(r => r.id === appState.selectedRoomId) || rooms[0];
+      return `
+      <main id="main-content" class="page active mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+        <button onclick="navigate('rooms')" class="mb-8 inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:border-brand-600 hover:text-brand-700">← Back to rooms</button>
+        <div class="grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
+          <section>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <img src="${room.images[0]}" alt="${room.name} main image" class="h-72 w-full rounded-[2rem] object-cover shadow-soft sm:col-span-2 sm:h-[460px]" width="1200" height="800" />
+              <img src="${room.images[1]}" alt="${room.name} interior view" class="h-48 w-full rounded-[1.5rem] object-cover shadow-soft" width="600" height="420" />
+              <img src="${room.images[2]}" alt="${room.name} additional view" class="h-48 w-full rounded-[1.5rem] object-cover shadow-soft" width="600" height="420" />
+            </div>
+          </section>
+          <aside class="rounded-[2rem] bg-white p-8 shadow-soft">
+            <p class="text-sm font-semibold uppercase tracking-[0.2em] text-brand-700">Room details</p>
+            <h1 class="mt-3 text-3xl font-bold text-slate-900">${room.name}</h1>
+            <p class="mt-4 text-slate-600">${room.description}</p>
+            <div class="mt-6 grid grid-cols-2 gap-4 rounded-3xl bg-slate-50 p-5">
+              <div><p class="text-sm text-slate-500">Price</p><p class="text-lg font-semibold text-slate-900">₹${room.price.toLocaleString()}/month</p></div>
+              <div><p class="text-sm text-slate-500">Type</p><p class="text-lg font-semibold text-slate-900">${room.type}</p></div>
+              <div><p class="text-sm text-slate-500">Cooling</p><p class="text-lg font-semibold text-slate-900">${room.ac}</p></div>
+              <div><p class="text-sm text-slate-500">Availability</p><p class="text-lg font-semibold ${room.available?'text-emerald-600':'text-rose-600'}">${room.available?'Available':'Booked'}</p></div>
+            </div>
+            <div class="mt-8">
+              <h2 class="text-lg font-semibold text-slate-900">Amenities included</h2>
+              <ul class="mt-4 space-y-3 text-slate-600">
+                ${room.features.map(feature => `<li class="flex items-center gap-3"><span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-brand-50 text-brand-700">✓</span>${feature}</li>`).join('')}
+              </ul>
+            </div>
+            <div class="mt-8 flex flex-col gap-3">
+              <button onclick="bookRoom(${room.id})" class="rounded-full bg-brand-700 px-5 py-3 font-semibold text-white hover:bg-brand-800">Book This Room</button>
+              <button onclick="navigate('contact')" class="rounded-full border border-slate-200 px-5 py-3 font-semibold text-slate-700 hover:border-brand-600 hover:text-brand-700">Contact / Enquiry</button>
+            </div>
+            <p class="mt-4 text-xs text-slate-500">Frontend behavior: booking this room adds an entry to the admin page immediately, without backend setup.</p>
+          </aside>
+        </div>
+      </main>`;
+    }
+
+    function amenitiesPage() {
+      return `
+      <main id="main-content" class="page active mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+        <div class="max-w-3xl">
+          <p class="text-sm font-semibold uppercase tracking-[0.2em] text-brand-700">Amenities</p>
+          <h1 class="mt-3 text-4xl font-bold text-slate-900">Modern facilities designed around daily comfort</h1>
+          <p class="mt-4 text-slate-600">A clean, icon-led presentation helps residents quickly understand what the property offers and sets up a simple model for later dynamic content from the backend.</p>
+        </div>
+        <div class="mt-12 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+          ${amenities.map(item => `
+            <article class="rounded-[2rem] bg-white p-8 shadow-soft transition duration-300 hover:-translate-y-1 hover:shadow-2xl">
+              <div class="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-50 text-3xl">${item.icon}</div>
+              <h2 class="mt-6 text-2xl font-semibold text-slate-900">${item.title}</h2>
+              <p class="mt-3 text-slate-600">${item.text}</p>
+            </article>`).join('')}
+        </div>
+      </main>`;
+    }
+
+    function contactPage() {
+      return `
+      <main id="main-content" class="page active mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+        <div class="grid gap-8 lg:grid-cols-[0.9fr_1.1fr]">
+          <section class="rounded-[2rem] bg-white p-8 shadow-soft">
+            <p class="text-sm font-semibold uppercase tracking-[0.2em] text-brand-700">Contact</p>
+            <h1 class="mt-3 text-4xl font-bold text-slate-900">Talk to the residency team</h1>
+            <p class="mt-4 text-slate-600">This form is ready for POST /api/enquiry later. Right now, submissions are stored in frontend state and shown in the admin page.</p>
+            <form class="mt-8 space-y-5" onsubmit="handleContactSubmit(event)">
+              <div>
+                <label class="mb-2 block text-sm font-medium text-slate-600">Name</label>
+                <input name="name" required class="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-brand-600" placeholder="Your name" />
+              </div>
+              <div class="grid gap-5 sm:grid-cols-2">
+                <div>
+                  <label class="mb-2 block text-sm font-medium text-slate-600">Phone</label>
+                  <input name="phone" required class="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-brand-600" placeholder="Phone number" />
+                </div>
+                <div>
+                  <label class="mb-2 block text-sm font-medium text-slate-600">Email</label>
+                  <input type="email" name="email" required class="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-brand-600" placeholder="Email address" />
+                </div>
+              </div>
+              <div>
+                <label class="mb-2 block text-sm font-medium text-slate-600">Message</label>
+                <textarea name="message" rows="5" required class="w-full rounded-2xl border border-slate-200 px-4 py-3 outline-none focus:border-brand-600" placeholder="Tell us what kind of room you need"></textarea>
+              </div>
+              <div class="flex flex-col gap-3 sm:flex-row">
+                <button type="submit" class="rounded-full bg-brand-700 px-6 py-3 font-semibold text-white hover:bg-brand-800">Send Enquiry</button>
+                <a href="https://wa.me/919999999999" target="_blank" rel="noopener noreferrer" class="rounded-full border border-slate-200 px-6 py-3 text-center font-semibold text-slate-700 hover:border-brand-600 hover:text-brand-700">WhatsApp Us</a>
+              </div>
+            </form>
+          </section>
+          <section class="space-y-6">
+            <div class="overflow-hidden rounded-[2rem] shadow-soft">
+              <iframe title="Residency map" src=<iframe src="https://www.google.com/maps?q=Chennai&output=embed"> class="h-[320px] w-full border-0"></iframe>
+            </div>
+            <div class="rounded-[2rem] bg-white p-8 shadow-soft">
+              <h2 class="text-2xl font-semibold text-slate-900">Visit us</h2>
+              <div class="mt-5 space-y-4 text-slate-600">
+                <p><span class="font-semibold text-slate-900">Address:</span> Old no. 2, New no. 5, 1st Cross St, Vidyodaya, T. Nagar, Chennai, Tamil Nadu 600017</p>
+                <p><span class="font-semibold text-slate-900">Phone:</span> +91 99999 99999</p>
+                <p><span class="font-semibold text-slate-900">Email:</span> sesharesidency@gmail.com</p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>`;
+    }
+
+    function adminPage() {
+      return `
+      <main id="main-content" class="page active mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+        <div class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p class="text-sm font-semibold uppercase tracking-[0.2em] text-brand-700">Admin dashboard</p>
+            <h1 class="mt-3 text-4xl font-bold text-slate-900">Manage rooms and track frontend activity</h1>
+            <p class="mt-4 max-w-3xl text-slate-600">This frontend-only admin page demonstrates how a booked room can instantly appear in the admin dashboard even before backend integration. A real Spring Boot backend can later replace or sync this local state.</p>
+          </div>
+          <button class="rounded-full bg-brand-700 px-5 py-3 text-sm font-semibold text-white hover:bg-brand-800">Add Room</button>
+        </div>
+
+        <section class="mt-10 grid gap-6 md:grid-cols-3">
+          <div class="rounded-[2rem] bg-white p-6 shadow-soft"><p class="text-sm text-slate-500">Total rooms</p><p class="mt-2 text-4xl font-bold text-slate-900">${rooms.length}</p></div>
+          <div class="rounded-[2rem] bg-white p-6 shadow-soft"><p class="text-sm text-slate-500">Frontend bookings</p><p class="mt-2 text-4xl font-bold text-slate-900">${appState.bookedRooms.length}</p></div>
+          <div class="rounded-[2rem] bg-white p-6 shadow-soft"><p class="text-sm text-slate-500">Contact enquiries</p><p class="mt-2 text-4xl font-bold text-slate-900">${appState.contactSubmissions.length}</p></div>
+        </section>
+
+        <section class="mt-10 grid gap-8 lg:grid-cols-2">
+          <div class="rounded-[2rem] bg-white p-6 shadow-soft">
+            <div class="mb-5 flex items-center justify-between">
+              <h2 class="text-2xl font-semibold text-slate-900">Booked rooms</h2>
+              <span class="rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">Live frontend state</span>
+            </div>
+            <div class="space-y-4">
+              ${appState.bookedRooms.length ? appState.bookedRooms.map(item => `
+                <div class="rounded-3xl border border-slate-100 p-4">
+                  <div class="flex items-start justify-between gap-4">
+                    <div>
+                      <h3 class="font-semibold text-slate-900">${item.name}</h3>
+                      <p class="mt-1 text-sm text-slate-500">${item.type} • ${item.ac}</p>
+                    </div>
+                    <p class="font-semibold text-brand-700">₹${item.price.toLocaleString()}</p>
+                  </div>
+                  <p class="mt-3 text-xs text-slate-500">Booked at ${item.bookedAt}</p>
+                </div>`).join('') : `<div class="rounded-3xl border border-dashed border-slate-200 p-8 text-center text-slate-500">No rooms booked yet from the frontend. Use “Book Now” on any room to see it appear here.</div>`}
+            </div>
+          </div>
+
+          <div class="rounded-[2rem] bg-white p-6 shadow-soft">
+            <div class="mb-5 flex items-center justify-between">
+              <h2 class="text-2xl font-semibold text-slate-900">Recent enquiries</h2>
+              <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">Form submissions</span>
+            </div>
+            <div class="space-y-4">
+              ${appState.contactSubmissions.length ? appState.contactSubmissions.map(item => `
+                <div class="rounded-3xl border border-slate-100 p-4">
+                  <div class="flex items-start justify-between gap-4">
+                    <div>
+                      <h3 class="font-semibold text-slate-900">${item.name}</h3>
+                      <p class="mt-1 text-sm text-slate-500">${item.phone} • ${item.email}</p>
+                    </div>
+                    <p class="text-xs text-slate-500">${item.createdAt}</p>
+                  </div>
+                  <p class="mt-3 text-sm text-slate-600">${item.message}</p>
+                </div>`).join('') : `<div class="rounded-3xl border border-dashed border-slate-200 p-8 text-center text-slate-500">No enquiries yet. Contact form submissions will appear here.</div>`}
+            </div>
+          </div>
+        </section>
+
+        <section class="mt-10 rounded-[2rem] bg-white p-6 shadow-soft">
+          <div class="mb-5 flex items-center justify-between">
+            <h2 class="text-2xl font-semibold text-slate-900">Room inventory</h2>
+            <p class="text-sm text-slate-500">Editable UI scaffold for future backend integration</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="min-w-full text-left text-sm">
+              <thead>
+                <tr class="border-b border-slate-100 text-slate-500">
+                  <th class="px-4 py-3 font-medium">Room</th>
+                  <th class="px-4 py-3 font-medium">Type</th>
+                  <th class="px-4 py-3 font-medium">AC</th>
+                  <th class="px-4 py-3 font-medium">Price</th>
+                  <th class="px-4 py-3 font-medium">Status</th>
+                  <th class="px-4 py-3 font-medium">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rooms.map(room => `
+                  <tr class="border-b border-slate-100 last:border-0">
+                    <td class="px-4 py-4 font-medium text-slate-900">${room.name}</td>
+                    <td class="px-4 py-4 text-slate-600">${room.type}</td>
+                    <td class="px-4 py-4 text-slate-600">${room.ac}</td>
+                    <td class="px-4 py-4 text-slate-600">₹${room.price.toLocaleString()}</td>
+                    <td class="px-4 py-4"><span class="rounded-full ${appState.bookedRooms.find(r => r.id===room.id)?'bg-amber-50 text-amber-700':'bg-emerald-50 text-emerald-700'} px-3 py-1 text-xs font-semibold">${appState.bookedRooms.find(r => r.id===room.id)?'Booked in frontend':'Available'}</span></td>
+                    <td class="px-4 py-4"><button class="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:border-brand-600 hover:text-brand-700">Edit</button></td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>`;
+    }
+
+    function loadingSkeleton() {
+      return `
+      <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        <div class="grid gap-6 md:grid-cols-3">
+          ${Array.from({length:3}).map(()=>`
+            <div class="rounded-[2rem] bg-white p-5 shadow-soft">
+              <div class="h-56 rounded-3xl bg-slate-200 animate-pulseSoft"></div>
+              <div class="mt-5 h-6 w-2/3 rounded-full bg-slate-200 animate-pulseSoft"></div>
+              <div class="mt-3 h-4 w-full rounded-full bg-slate-200 animate-pulseSoft"></div>
+              <div class="mt-2 h-4 w-5/6 rounded-full bg-slate-200 animate-pulseSoft"></div>
+              <div class="mt-6 flex gap-3">
+                <div class="h-11 flex-1 rounded-full bg-slate-200 animate-pulseSoft"></div>
+                <div class="h-11 flex-1 rounded-full bg-slate-200 animate-pulseSoft"></div>
+              </div>
+            </div>`).join('')}
+        </div>
+      </div>`;
+    }
+
+    function footer() {
+      return `
+      <footer class="border-t border-slate-200 bg-white">
+        <div class="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[1.1fr_0.9fr_0.9fr] lg:px-8">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-900">Client Residency</h2>
+            <p class="mt-4 max-w-md text-slate-600">A premium, responsive rental residency frontend inspired by modern hospitality and real estate interfaces.</p>
+          </div>
+          <div>
+            <h3 class="text-sm font-semibold uppercase tracking-[0.2em] text-slate-500">Contact</h3>
+            <div class="mt-4 space-y-3 text-slate-600">
+              <p>Old no. 2, New no. 5, 1st Cross St, Vidyodaya, T. Nagar, Chennai, Tamil Nadu 600017</p>
+              <p>+91 99999 99999</p>
+              <p>sesharesidency@gmail.com.com</p>
+            </div>
+          </div>
+          <div>
+            <h3 class="text-sm font-semibold uppercase tracking-[0.2em] text-slate-500">Social</h3>
+            <div class="mt-4 flex gap-3">
+              <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" class="rounded-full border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:border-brand-600 hover:text-brand-700">Instagram</a>
+              <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" class="rounded-full border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:border-brand-600 hover:text-brand-700">Facebook</a>
+            </div>
+          </div>
+        </div>
+      </footer>
+      <a href="https://wa.me/919999999999" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp" class="fixed bottom-5 right-5 z-40 inline-flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500 text-2xl text-white shadow-2xl transition hover:scale-105">💬</a>`;
+    }
+
+    function render() {
+      const pageContent = appState.loading ? loadingSkeleton() : (
+        appState.route === 'home' ? homePage() :
+        appState.route === 'rooms' ? roomsPage() :
+        appState.route === 'roomDetails' ? roomDetailsPage() :
+        appState.route === 'amenities' ? amenitiesPage() :
+        appState.route === 'contact' ? contactPage() :
+        adminPage()
+      );
+      document.getElementById('app').innerHTML = `${navbar()}${pageContent}${footer()}`;
+      observeReveal();
+    }
+
+    function observeReveal() {
+      document.querySelectorAll('.reveal').forEach(el => el.classList.add('show'));
+    }
+
+    render();
+  </script>
+</body>
+</html>
